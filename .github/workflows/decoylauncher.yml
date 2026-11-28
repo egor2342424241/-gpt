@@ -6,6 +6,7 @@ on:
   push:
     paths:
       - "DecoyLauncher.zip"
+      - "DecoyLauncher (1).zip"
       - ".github/workflows/decoylauncher.yml"
 
 permissions:
@@ -17,9 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check project archive
-        run: test -f DecoyLauncher.zip
+        run: test -f "DecoyLauncher (1).zip"
       - name: Extract project
-        run: unzip -q DecoyLauncher.zip -d .
+        run: unzip -q "DecoyLauncher (1).zip" -d .
       - name: Enable Compose pager experimental API
         working-directory: DecoyLauncher
         run: |
