@@ -27,35 +27,33 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
           p = Path("app/src/main/java/com/homespace/launcher/Wallpaper.kt")
           s = p.read_text()
-          old = """    fun saveFromUri(c: Context, uri: Uri): Boolean = try {
-                  val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return false
-                  if (decode(bytes) == null) return false
-                  file(c).writeBytes(bytes)
-                  true
-              } catch (e: Exception) {
-                  false
-              }"""
-          new = """    fun saveFromUri(c: Context, uri: Uri): Boolean {
-                  return try {
-                      val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return false
-                      if (decode(bytes) == null) return false
-                      file(c).writeBytes(bytes)
-                      true
-                  } catch (e: Exception) {
-                      false
-                  }
-              }"""
-          if old not in s:
-              raise SystemExit("Expected saveFromUri function not found; refusing unsafe patch")
-          p.write_text(s.replace(old, new, 1))
+          pattern = re.compile(
+              r'(fun saveFromUri\(c: Context, uri: Uri\): Boolean)\s*=\s*try\s*\{(.*?)\}\s*catch\s*\(e: Exception\)\s*\{(.*?)\}',
+              re.S
+          )
+          match = pattern.search(s)
+          if match:
+              replacement = (
+                  match.group(1) + " {\n        return try {" +
+                  match.group(2) + "} catch (e: Exception) {" +
+                  match.group(3) + "}\n    }"
+              )
+              s = s[:match.start()] + replacement + s[match.end():]
+              p.write_text(s)
+          elif re.search(r'fun saveFromUri\(c: Context, uri: Uri\): Boolean\s*\{', s):
+              print("saveFromUri already uses a block body; no patch needed")
+          else:
+              print("\n".join(s.splitlines()[20:65]))
+              raise SystemExit("Cannot safely identify saveFromUri function")
           PY
       - name: Enable Compose pager experimental API
         working-directory: DecoyLauncher
         run: |
-          sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
-          sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
+          grep -q '^import androidx.compose.foundation.ExperimentalFoundationApi$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
+          grep -q '^@OptIn(ExperimentalFoundationApi::class)$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
