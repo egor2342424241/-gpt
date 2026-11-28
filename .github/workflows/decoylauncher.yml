@@ -20,6 +20,11 @@ jobs:
         run: test -f DecoyLauncher.zip
       - name: Extract project
         run: unzip -q DecoyLauncher.zip -d .
+      - name: Enable Compose pager experimental API
+        working-directory: DecoyLauncher
+        run: |
+          sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
+          sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
