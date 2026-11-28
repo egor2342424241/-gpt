@@ -7,6 +7,7 @@ on:
     paths:
       - "DecoyLauncher.zip"
       - "DecoyLauncher (1).zip"
+      - "DecoyLauncher (2).zip"
       - ".github/workflows/decoylauncher.yml"
 
 permissions:
@@ -18,9 +19,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Check project archive
-        run: test -f "DecoyLauncher (1).zip"
+        run: test -f "DecoyLauncher (2).zip"
       - name: Extract project
-        run: unzip -q "DecoyLauncher (1).zip" -d .
+        run: unzip -q "DecoyLauncher (2).zip" -d .
       - name: Fix wallpaper URI import function
         working-directory: DecoyLauncher
         run: |
