@@ -26,6 +26,11 @@ jobs:
         run: |
           sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
           sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
+      - name: Inspect wallpaper compile error
+        working-directory: DecoyLauncher
+        run: |
+          echo "---- Wallpaper.kt ----"
+          nl -ba app/src/main/java/com/homespace/launcher/Wallpaper.kt | sed -n '1,100p'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
