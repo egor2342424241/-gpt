@@ -1,4 +1,5 @@
 name: Build DecoyLauncher APK
+run-name: Build DecoyLauncher APK (${{ github.ref_name }})
 
 on:
   workflow_dispatch:
