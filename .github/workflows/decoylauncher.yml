@@ -21,16 +21,40 @@ jobs:
         run: test -f "DecoyLauncher (1).zip"
       - name: Extract project
         run: unzip -q "DecoyLauncher (1).zip" -d .
+      - name: Fix wallpaper URI import function
+        working-directory: DecoyLauncher
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("app/src/main/java/com/homespace/launcher/Wallpaper.kt")
+          s = p.read_text()
+          old = """    fun saveFromUri(c: Context, uri: Uri): Boolean = try {
+                  val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return false
+                  if (decode(bytes) == null) return false
+                  file(c).writeBytes(bytes)
+                  true
+              } catch (e: Exception) {
+                  false
+              }"""
+          new = """    fun saveFromUri(c: Context, uri: Uri): Boolean {
+                  return try {
+                      val bytes = c.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return false
+                      if (decode(bytes) == null) return false
+                      file(c).writeBytes(bytes)
+                      true
+                  } catch (e: Exception) {
+                      false
+                  }
+              }"""
+          if old not in s:
+              raise SystemExit("Expected saveFromUri function not found; refusing unsafe patch")
+          p.write_text(s.replace(old, new, 1))
+          PY
       - name: Enable Compose pager experimental API
         working-directory: DecoyLauncher
         run: |
           sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
           sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
-      - name: Inspect wallpaper compile error
-        working-directory: DecoyLauncher
-        run: |
-          echo "---- Wallpaper.kt ----"
-          nl -ba app/src/main/java/com/homespace/launcher/Wallpaper.kt | sed -n '1,100p'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
