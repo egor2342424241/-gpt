@@ -49,6 +49,32 @@ jobs:
               print("\n".join(s.splitlines()[20:65]))
               raise SystemExit("Cannot safely identify saveFromUri function")
           PY
+      - name: Enable Compose foundation experimental APIs in Apps.kt
+        working-directory: DecoyLauncher
+        run: |
+          FILE=app/src/main/java/com/homespace/launcher/Apps.kt
+          if ! grep -q '^@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)        working-directory: DecoyLauncher
+        run: |
+          grep -q '^import androidx.compose.foundation.ExperimentalFoundationApi$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
+          grep -q '^@OptIn(ExperimentalFoundationApi::class)$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Build debug APK
+        working-directory: DecoyLauncher
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DecoyLauncher-debug-apk
+          path: DecoyLauncher/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+ "$FILE"; then
+            sed -i '1i @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)' "$FILE"
+          fi
       - name: Enable Compose pager experimental API
         working-directory: DecoyLauncher
         run: |
