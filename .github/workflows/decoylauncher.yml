@@ -30,6 +30,7 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
           root = Path("app/src/main/java/com/homespace/launcher")
+          nl = chr(10)
           for p in Path("app/src/main/java").rglob("*.kt"):
               s = p.read_text()
               if "setIconStyle(" in s:
@@ -40,15 +41,15 @@ jobs:
               p = root / name
               s = p.read_text()
               if annotation not in s:
-                  p.write_text(annotation + "\\n" + s)
+                  p.write_text(annotation + nl + s)
           p = root / "Home.kt"
           s = p.read_text()
           imp = "import androidx.compose.foundation.ExperimentalFoundationApi"
           if imp not in s:
-              s = s.replace("import androidx.compose.foundation.background", "import androidx.compose.foundation.background\\n" + imp, 1)
+              s = s.replace("import androidx.compose.foundation.background", "import androidx.compose.foundation.background" + nl + imp, 1)
           opt = "@OptIn(ExperimentalFoundationApi::class)"
           if opt not in s:
-              s = s.replace("fun HomeScreen(", opt + "\\nfun HomeScreen(", 1)
+              s = s.replace("fun HomeScreen(", opt + nl + "fun HomeScreen(", 1)
           p.write_text(s)
           PY
 
