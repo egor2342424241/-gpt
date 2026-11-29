@@ -23,27 +23,6 @@ jobs:
       - name: Extract project
         run: unzip -q "_bundle (4).zip" -d .
 
-      - name: Fix wallpaper URI import function
-        working-directory: DecoyLauncher
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("app/src/main/java/com/homespace/launcher/Wallpaper.kt")
-          s = p.read_text()
-          pattern = re.compile(r'(fun saveFromUri\\(c: Context, uri: Uri\\): Boolean)\\s*=\\s*try\\s*\\{(.*?)\\}\\s*catch\\s*\\(e: Exception\\)\\s*\\{(.*?)\\}', re.S)
-          match = pattern.search(s)
-          if match:
-              replacement = match.group(1) + " {\\n        return try {" + match.group(2) + "} catch (e: Exception) {" + match.group(3) + "}\\n    }"
-              s = s[:match.start()] + replacement + s[match.end():]
-              p.write_text(s)
-          elif re.search(r'fun saveFromUri\\(c: Context, uri: Uri\\): Boolean\\s*\\{', s):
-              print("saveFromUri already uses block body")
-          else:
-              raise SystemExit("Cannot safely identify saveFromUri function")
-          PY
-
       - name: Enable Compose experimental APIs
         working-directory: DecoyLauncher
         shell: bash
