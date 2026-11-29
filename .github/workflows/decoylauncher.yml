@@ -45,7 +45,51 @@ jobs:
           fi
           FILE=app/src/main/java/com/homespace/launcher/Home.kt
           grep -q '^import androidx.compose.foundation.ExperimentalFoundationApi$' "$FILE" || sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' "$FILE"
-          grep -q '^@OptIn(ExperimentalFoundationApi::class)$' "$FILE" || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' "$FILE"
+          grep -q '^@OptIn(ExperimentalFoundationApi::class)
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build debug APK
+        working-directory: DecoyLauncher
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DecoyLauncher-debug-apk
+          path: DecoyLauncher/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+ "$FILE" || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' "$FILE"
+          FILE=app/src/main/java/com/homespace/launcher/Gallery.kt
+          if ! grep -q '^@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+
+      - name: Build debug APK
+        working-directory: DecoyLauncher
+        run: gradle assembleDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DecoyLauncher-debug-apk
+          path: DecoyLauncher/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+ "$FILE"; then
+            sed -i '1i @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)' "$FILE"
+          fi
 
       - uses: actions/setup-java@v4
         with:
