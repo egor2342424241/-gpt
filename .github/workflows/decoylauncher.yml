@@ -1,5 +1,5 @@
 name: Build DecoyLauncher APK
-run-name: Build DecoyLauncher APK (latest bundle)
+run-name: Build DecoyLauncher APK (version 6)
 
 on:
   workflow_dispatch:
@@ -23,30 +23,35 @@ jobs:
       - name: Extract project
         run: unzip -q "DecoyLauncher (6).zip" -d .
 
-      - name: Fix Store JVM setter clash
+      - name: Fix Kotlin and Compose compatibility
         working-directory: DecoyLauncher
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          root = Path("app/src/main/java/com/homespace/launcher")
           for p in Path("app/src/main/java").rglob("*.kt"):
               s = p.read_text()
               if "setIconStyle(" in s:
-                  p.write_text(s.replace("setIconStyle(", "updateIconStyle("))
+                  s = s.replace("setIconStyle(", "updateIconStyle(")
+                  p.write_text(s)
+          annotation = "@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)"
+          for name in ("Apps.kt", "Gallery.kt"):
+              p = root / name
+              s = p.read_text()
+              if annotation not in s:
+                  p.write_text(annotation + "\\n" + s)
+          p = root / "Home.kt"
+          s = p.read_text()
+          imp = "import androidx.compose.foundation.ExperimentalFoundationApi"
+          if imp not in s:
+              s = s.replace("import androidx.compose.foundation.background", "import androidx.compose.foundation.background\\n" + imp, 1)
+          opt = "@OptIn(ExperimentalFoundationApi::class)"
+          if opt not in s:
+              s = s.replace("fun HomeScreen(", opt + "\\nfun HomeScreen(", 1)
+          p.write_text(s)
           PY
 
-      - name: Enable Compose experimental APIs
-        working-directory: DecoyLauncher
-        shell: bash
-        run: |
-          FILE=app/src/main/java/com/homespace/launcher/Apps.kt
-          if ! grep -q '^@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)$' "$FILE"; then
-            sed -i '1i @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)' "$FILE"
-          fi
-          FILE=app/src/main/java/com/homespace/launcher/Home.kt
-          grep -q '^import androidx.compose.foundation.ExperimentalFoundationApi$' "$FILE" || sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' "$FILE"
-          grep -q '^@OptIn(ExperimentalFoundationApi::class)
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -62,50 +67,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: DecoyLauncher-debug-apk
-          path: DecoyLauncher/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
- "$FILE" || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' "$FILE"
-          FILE=app/src/main/java/com/homespace/launcher/Gallery.kt
-          if ! grep -q '^@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-
-      - name: Build debug APK
-        working-directory: DecoyLauncher
-        run: gradle assembleDebug --no-daemon
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DecoyLauncher-debug-apk
-          path: DecoyLauncher/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
- "$FILE"; then
-            sed -i '1i @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)' "$FILE"
-          fi
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-
-      - name: Build debug APK
-        working-directory: DecoyLauncher
-        run: gradle assembleDebug --no-daemon
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DecoyLauncher-debug-apk
+          name: DecoyLauncher-v6-debug-apk
           path: DecoyLauncher/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
