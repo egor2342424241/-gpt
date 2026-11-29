@@ -5,8 +5,6 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "DecoyLauncher.zip"
-      - "DecoyLauncher (1).zip"
       - "DecoyLauncher (2).zip"
       - ".github/workflows/decoylauncher.yml"
 
@@ -18,78 +16,59 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Check project archive
         run: test -f "DecoyLauncher (2).zip"
+
       - name: Extract project
         run: unzip -q "DecoyLauncher (2).zip" -d .
+
       - name: Fix wallpaper URI import function
         working-directory: DecoyLauncher
+        shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import re
           p = Path("app/src/main/java/com/homespace/launcher/Wallpaper.kt")
           s = p.read_text()
-          pattern = re.compile(
-              r'(fun saveFromUri\(c: Context, uri: Uri\): Boolean)\s*=\s*try\s*\{(.*?)\}\s*catch\s*\(e: Exception\)\s*\{(.*?)\}',
-              re.S
-          )
+          pattern = re.compile(r'(fun saveFromUri\(c: Context, uri: Uri\): Boolean)\s*=\s*try\s*\{(.*?)\}\s*catch\s*\(e: Exception\)\s*\{(.*?)\}', re.S)
           match = pattern.search(s)
           if match:
-              replacement = (
-                  match.group(1) + " {\n        return try {" +
-                  match.group(2) + "} catch (e: Exception) {" +
-                  match.group(3) + "}\n    }"
-              )
+              replacement = match.group(1) + " {\n        return try {" + match.group(2) + "} catch (e: Exception) {" + match.group(3) + "}\n    }"
               s = s[:match.start()] + replacement + s[match.end():]
               p.write_text(s)
           elif re.search(r'fun saveFromUri\(c: Context, uri: Uri\): Boolean\s*\{', s):
-              print("saveFromUri already uses a block body; no patch needed")
+              print("saveFromUri already uses block body")
           else:
-              print("\n".join(s.splitlines()[20:65]))
               raise SystemExit("Cannot safely identify saveFromUri function")
           PY
-      - name: Enable Compose foundation experimental APIs in Apps.kt
+
+      - name: Enable Compose experimental APIs
         working-directory: DecoyLauncher
+        shell: bash
         run: |
           FILE=app/src/main/java/com/homespace/launcher/Apps.kt
-          if ! grep -q '^@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)        working-directory: DecoyLauncher
-        run: |
-          grep -q '^import androidx.compose.foundation.ExperimentalFoundationApi$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
-          grep -q '^@OptIn(ExperimentalFoundationApi::class)$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.7"
-      - name: Build debug APK
-        working-directory: DecoyLauncher
-        run: gradle assembleDebug --no-daemon
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DecoyLauncher-debug-apk
-          path: DecoyLauncher/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
- "$FILE"; then
+          if ! grep -q '^@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)$' "$FILE"; then
             sed -i '1i @file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)' "$FILE"
           fi
-      - name: Enable Compose pager experimental API
-        working-directory: DecoyLauncher
-        run: |
-          grep -q '^import androidx.compose.foundation.ExperimentalFoundationApi$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' app/src/main/java/com/homespace/launcher/Home.kt
-          grep -q '^@OptIn(ExperimentalFoundationApi::class)$' app/src/main/java/com/homespace/launcher/Home.kt || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' app/src/main/java/com/homespace/launcher/Home.kt
+          FILE=app/src/main/java/com/homespace/launcher/Home.kt
+          grep -q '^import androidx.compose.foundation.ExperimentalFoundationApi$' "$FILE" || sed -i '/^import androidx.compose.foundation.background$/a import androidx.compose.foundation.ExperimentalFoundationApi' "$FILE"
+          grep -q '^@OptIn(ExperimentalFoundationApi::class)$' "$FILE" || sed -i '/^fun HomeScreen(/i @OptIn(ExperimentalFoundationApi::class)' "$FILE"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
+
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+
       - name: Build debug APK
         working-directory: DecoyLauncher
         run: gradle assembleDebug --no-daemon
+
       - uses: actions/upload-artifact@v4
         with:
           name: DecoyLauncher-debug-apk
