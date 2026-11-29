@@ -23,6 +23,18 @@ jobs:
       - name: Extract project
         run: unzip -q "_bundle (4).zip" -d .
 
+      - name: Fix Store JVM setter clash
+        working-directory: DecoyLauncher
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for p in Path("app/src/main/java").rglob("*.kt"):
+              s = p.read_text()
+              if "setIconStyle(" in s:
+                  p.write_text(s.replace("setIconStyle(", "updateIconStyle("))
+          PY
+
       - name: Enable Compose experimental APIs
         working-directory: DecoyLauncher
         shell: bash
