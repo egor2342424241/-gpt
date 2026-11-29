@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "DecoyLauncher (5).zip"
+      - "DecoyLauncher (6).zip"
       - ".github/workflows/decoylauncher.yml"
 
 permissions:
@@ -18,10 +18,10 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Check project archive
-        run: test -f "DecoyLauncher (5).zip"
+        run: test -f "DecoyLauncher (6).zip"
 
       - name: Extract project
-        run: unzip -q "DecoyLauncher (5).zip" -d .
+        run: unzip -q "DecoyLauncher (6).zip" -d .
 
       - name: Fix Store JVM setter clash
         working-directory: DecoyLauncher
