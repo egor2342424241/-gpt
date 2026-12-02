@@ -1,0 +1,48 @@
+name: Build EqStudio v6.0 APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "EqStudio-v6.0-github-build.zip"
+      - ".github/workflows/eqstudio-v6-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project archive
+        run: |
+          test -f "EqStudio-v6.0-github-build.zip"
+          unzip -q "EqStudio-v6.0-github-build.zip" -d project
+          test -f "project/eqapp/app/src/main/java/ru/egor/eq/MainActivity.kt"
+          test -f "project/eqapp/app/src/main/java/ru/egor/eq/Engine.kt"
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        working-directory: project/eqapp
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EqStudio-v6.0-debug-apk
+          path: project/eqapp/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
