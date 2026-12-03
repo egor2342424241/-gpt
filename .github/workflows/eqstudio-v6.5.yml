@@ -31,8 +31,8 @@ jobs:
       - name: Fix Kotlin JVM setter name clashes
         run: |
           cd /tmp/eqstudio-v6.5/eqapp/app/src/main/java/ru/egor/eq
-          sed -i 's/fun setGlobal(v: Boolean)/fun setGlobalMode(v: Boolean)/; s/fun setLegacy(v: Boolean)/fun setLegacyMode(v: Boolean)/' Engine.kt
-          sed -i 's/Engine\.setGlobal(it)/Engine.setGlobalMode(it)/; s/Engine\.setLegacy(it)/Engine.setLegacyMode(it)/' MainActivity.kt
+          sed -i 's/fun setGlobal(v: Boolean)/fun setGlobalMode(v: Boolean)/; s/fun setLegacy(v: Boolean)/fun setLegacyMode(v: Boolean)/; s/fun setRoot(v: Boolean)/fun setRootMode(v: Boolean)/' Engine.kt
+          sed -i 's/Engine\.setGlobal(it)/Engine.setGlobalMode(it)/; s/Engine\.setLegacy(it)/Engine.setLegacyMode(it)/; s/Engine\.setRoot(it)/Engine.setRootMode(it)/' MainActivity.kt
       - name: Build debug APK
         working-directory: /tmp/eqstudio-v6.5/eqapp
         run: gradle assembleDebug --no-daemon
