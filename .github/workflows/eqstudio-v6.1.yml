@@ -22,7 +22,7 @@ jobs:
           unzip -q EqStudio-v6_1-redesign.zip -d /tmp/eqstudio-src
           cp -a /tmp/eqstudio-src/eqapp/. eqstudio-v6.1/
           sed -i 's/fun setGlobal(v: Boolean)/fun setGlobalMode(v: Boolean)/' eqstudio-v6.1/app/src/main/java/ru/egor/eq/Engine.kt
-          sed -i 's/Engine\\.setGlobal(it)/Engine.setGlobalMode(it)/' eqstudio-v6.1/app/src/main/java/ru/egor/eq/MainActivity.kt
+          sed -i 's/setGlobal(it)/setGlobalMode(it)/' eqstudio-v6.1/app/src/main/java/ru/egor/eq/MainActivity.kt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
