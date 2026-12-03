@@ -27,6 +27,11 @@ jobs:
           unzip -q EqStudio-v6_4-engine.zip -d /tmp/eqstudio-v6.4
           test -f /tmp/eqstudio-v6.4/eqapp/settings.gradle.kts
           test -f /tmp/eqstudio-v6.4/eqapp/app/build.gradle.kts
+      - name: Fix Kotlin JVM setter name clashes
+        run: |
+          cd /tmp/eqstudio-v6.4/eqapp/app/src/main/java/ru/egor/eq
+          sed -i 's/fun setGlobal(v: Boolean)/fun setGlobalMode(v: Boolean)/; s/fun setLegacy(v: Boolean)/fun setLegacyMode(v: Boolean)/' Engine.kt
+          sed -i 's/Engine\.setGlobal(it)/Engine.setGlobalMode(it)/; s/Engine\.setLegacy(it)/Engine.setLegacyMode(it)/' MainActivity.kt
       - name: Build debug APK
         working-directory: /tmp/eqstudio-v6.4/eqapp
         run: gradle assembleDebug --no-daemon
