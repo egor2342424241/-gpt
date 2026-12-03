@@ -1,0 +1,46 @@
+name: EqStudio v6.2 APK
+on:
+  push:
+    paths:
+      - 'EqStudio-v6_2-navbar.zip'
+      - '.github/workflows/eqstudio-v6.2.yml'
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract uploaded project
+        run: |
+          rm -rf /tmp/eqstudio-src eqstudio-v6.2
+          mkdir -p /tmp/eqstudio-src eqstudio-v6.2
+          unzip -q EqStudio-v6_2-navbar.zip -d /tmp/eqstudio-src
+          cp -a /tmp/eqstudio-src/eqapp/. eqstudio-v6.2/
+          sed -i 's/fun setGlobal(v: Boolean)/fun setGlobalMode(v: Boolean)/' eqstudio-v6.2/app/src/main/java/ru/egor/eq/Engine.kt
+          sed -i 's/setGlobal(it)/setGlobalMode(it)/' eqstudio-v6.2/app/src/main/java/ru/egor/eq/MainActivity.kt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Debug APK
+        working-directory: eqstudio-v6.2
+        shell: bash
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EqStudio-v6.2-build-log
+          path: eqstudio-v6.2/build.log
+          if-no-files-found: ignore
+      - name: Upload APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: EqStudio-v6.2-debug-apk
+          path: eqstudio-v6.2/app/build/outputs/apk/debug/*.apk
