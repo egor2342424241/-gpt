@@ -1,0 +1,43 @@
+name: EqStudio v7 Wavelet APK
+
+on:
+  push:
+    paths:
+      - 'EqStudio-v7-wavelet.zip'
+      - '.github/workflows/eqstudio-v7-wavelet.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Extract project
+        run: |
+          mkdir -p /tmp/eqstudio-v7
+          unzip -q EqStudio-v7-wavelet.zip -d /tmp/eqstudio-v7
+          test -f /tmp/eqstudio-v7/eqapp/settings.gradle.kts
+          test -f /tmp/eqstudio-v7/eqapp/app/build.gradle.kts
+      - name: Fix Kotlin JVM setter name clashes
+        run: |
+          cd /tmp/eqstudio-v7/eqapp/app/src/main/java/ru/egor/eq
+          sed -i 's/fun setGlobal(v: Boolean)/fun setGlobalMode(v: Boolean)/; s/fun setLegacy(v: Boolean)/fun setLegacyMode(v: Boolean)/; s/fun setRoot(v: Boolean)/fun setRootMode(v: Boolean)/' Engine.kt
+          sed -i 's/Engine\.setGlobal(it)/Engine.setGlobalMode(it)/; s/Engine\.setLegacy(it)/Engine.setLegacyMode(it)/; s/Engine\.setRoot(it)/Engine.setRootMode(it)/' MainActivity.kt
+      - name: Build debug APK
+        working-directory: /tmp/eqstudio-v7/eqapp
+        run: gradle assembleDebug --no-daemon
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EqStudio-v7-wavelet-debug-apk
+          path: /tmp/eqstudio-v7/eqapp/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
