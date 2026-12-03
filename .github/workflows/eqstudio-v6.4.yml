@@ -1,0 +1,38 @@
+name: EqStudio v6.4 APK
+
+on:
+  push:
+    paths:
+      - 'EqStudio-v6_4-engine.zip'
+      - '.github/workflows/eqstudio-v6.4.yml'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Extract project
+        run: |
+          mkdir -p /tmp/eqstudio-v6.4
+          unzip -q EqStudio-v6_4-engine.zip -d /tmp/eqstudio-v6.4
+          test -f /tmp/eqstudio-v6.4/eqapp/settings.gradle.kts
+          test -f /tmp/eqstudio-v6.4/eqapp/app/build.gradle.kts
+      - name: Build debug APK
+        working-directory: /tmp/eqstudio-v6.4/eqapp
+        run: gradle assembleDebug --no-daemon
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: EqStudio-v6.4-debug-apk
+          path: /tmp/eqstudio-v6.4/eqapp/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
